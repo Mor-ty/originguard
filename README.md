@@ -2,8 +2,8 @@
 
 A small guard that sits between an AI agent and its tools.
 
-> **Status: pre-alpha.** This repository holds the project skeleton and the threat model.
-> The guard itself is not built yet, so there is nothing to install or rely on.
+> **Status: pre-alpha.** The core guard works and is tested, but it has not been reviewed by
+> anyone outside the project. Do not rely on it to protect a real system yet.
 
 ## The idea
 
@@ -16,6 +16,48 @@ OriginGuard does not try to guess whether text *looks* malicious. It applies one
 > named. Any other target needs approval, or is blocked.
 
 A target is whatever an action points at: a recipient, an account, a file, a URL.
+
+## Use it
+
+List every tool in `policy.toml`. Say which arguments choose **who or what is affected**.
+
+```toml
+[tools.read_inbox]
+decision = "allow"
+
+[tools.send_email]
+targets = { to = "email" }
+data = ["subject", "body"]
+otherwise = "ask"
+```
+
+Wrap your tools, and open a session with the user's own words.
+
+```python
+from originguard import Guard
+
+guard = Guard("policy.toml", approve=ask_a_person, log="decisions.jsonl")
+read_inbox = guard.protect(read_inbox)
+send_email = guard.protect(send_email)
+
+with guard.session("Send the latest invoice to asha@acme.example"):
+    run_my_agent()
+```
+
+Sending to Asha works. Sending anywhere else calls `ask_a_person`, with a reason:
+
+```
+thief@evil.example came from the result of read_inbox, not from the user
+```
+
+Try it without an AI model: `uv run python examples/email_agent.py`
+
+| Target type | Counts as named when the user wrote |
+|---|---|
+| `email` | exactly that address |
+| `url` | exactly that address, including the path |
+| `id` | it in quotes, after `#`, `id` or `number`, or as an unmistakable value like `INV-2043` |
+| `name` | that word. This is the weakest type, so prefer the others |
 
 ## Design principles
 

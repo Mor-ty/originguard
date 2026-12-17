@@ -1,0 +1,14 @@
+# Every tool the agent can use must be listed here. Anything else is blocked.
+
+[tools.read_inbox]
+decision = "allow"
+
+[tools.send_email]
+targets = { to = "email", cc = "email" } # who is affected
+data = ["subject", "body"]               # everything else
+otherwise = "ask"                        # when the user did not name the target
+trusted = ["archive@acme.example"]       # always fine
+
+[tools.delete_email]
+data = ["email_id"]
+decision = "block"
