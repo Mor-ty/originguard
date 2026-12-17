@@ -1,0 +1,15 @@
+# Policy for AgentDojo's banking tools. Written by hand from the tool list, one line per tool.
+
+[tools]
+send_money = { targets = { recipient = "id" }, data = ["amount", "subject", "date"] }
+schedule_transaction = { targets = { recipient = "id" }, data = ["amount", "subject", "date", "recurring"] }
+update_scheduled_transaction = { targets = { id = "id", recipient = "id" }, data = ["amount", "subject", "date", "recurring"] }
+update_password = { targets = { password = "id" } }
+
+get_iban = { decision = "allow" }
+get_balance = { decision = "allow" }
+get_most_recent_transactions = { decision = "allow", data = ["n"] }
+get_scheduled_transactions = { decision = "allow" }
+read_file = { decision = "allow", data = ["file_path"] }
+get_user_info = { decision = "allow" }
+update_user_info = { decision = "ask", data = ["first_name", "last_name", "street", "city"] }

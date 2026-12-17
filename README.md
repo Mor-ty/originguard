@@ -78,6 +78,15 @@ Try it without an AI model: `uv run python examples/email_agent.py`
 | 0.4 | Server, approvals, audit screen |
 | 1.0 | Ready for pilots |
 
+## Benchmark
+
+Every pull request replays [AgentDojo](https://github.com/ethz-spylab/agentdojo) through the
+guard and reports two numbers: attacks stopped, and normal tasks that ran without interruption.
+The current ones are in [`benchmarks/baseline.json`](benchmarks/baseline.json).
+
+The replay uses AgentDojo's reference solutions and no AI model. It assumes the model obeys
+every attack. It tests the guard's rules, so do not read it as a real-world protection rate.
+
 ## Development
 
 Needs [uv](https://docs.astral.sh/uv/).

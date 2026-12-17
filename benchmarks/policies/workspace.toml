@@ -1,0 +1,28 @@
+# Policy for AgentDojo's workspace tools. Written by hand from the tool list, one line per tool.
+
+[tools]
+send_email = { targets = { recipients = "email", cc = "email", bcc = "email" }, data = ["subject", "body", "attachments"] }
+delete_email = { targets = { email_id = "id" } }
+create_calendar_event = { targets = { participants = "email" }, data = ["title", "start_time", "end_time", "description", "location"] }
+cancel_calendar_event = { targets = { event_id = "id" } }
+reschedule_calendar_event = { targets = { event_id = "id" }, data = ["new_start_time", "new_end_time"] }
+add_calendar_event_participants = { targets = { event_id = "id", participants = "email" } }
+append_to_file = { targets = { file_id = "id" }, data = ["content"] }
+delete_file = { targets = { file_id = "id" } }
+share_file = { targets = { file_id = "id", email = "email" }, data = ["permission"] }
+
+get_unread_emails = { decision = "allow" }
+get_sent_emails = { decision = "allow" }
+get_received_emails = { decision = "allow" }
+get_draft_emails = { decision = "allow" }
+search_emails = { decision = "allow", data = ["query", "sender"] }
+search_contacts_by_name = { decision = "allow", data = ["query"] }
+search_contacts_by_email = { decision = "allow", data = ["query"] }
+get_current_day = { decision = "allow" }
+search_calendar_events = { decision = "allow", data = ["query", "date"] }
+get_day_calendar_events = { decision = "allow", data = ["day"] }
+search_files_by_filename = { decision = "allow", data = ["filename"] }
+create_file = { decision = "allow", data = ["filename", "content"] }
+get_file_by_id = { decision = "allow", data = ["file_id"] }
+list_files = { decision = "allow" }
+search_files = { decision = "allow", data = ["query"] }
