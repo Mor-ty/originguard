@@ -59,6 +59,26 @@ Try it without an AI model: `uv run python examples/email_agent.py`
 | `id` | it in quotes, after `#`, `id` or `number`, or as an unmistakable value like `INV-2043` |
 | `name` | that word. This is the weakest type, so prefer the others |
 
+### Labels: fewer interruptions
+
+Users say "delete team-plan.docx", but the tool gets `file_id="3"`. Tell the guard how to look
+up the name, and it can see that they are the same thing:
+
+```toml
+[tools.delete_file]
+targets = { file_id = "id" }
+labels = { file_id = "file" }
+```
+
+```python
+guard = Guard("policy.toml", labels={"file": lambda file_id: my_files[file_id].name})
+```
+
+Approval messages also become readable: `13 (salaries.xlsx) came from an email, not from the user`.
+
+**Only use data that outsiders cannot edit.** If strangers can add contacts or share files into
+the same list, they can pick a name that matches what the user said.
+
 ## Design principles
 
 1. **Plain code decides.** No AI model is asked whether an action is safe.
@@ -77,6 +97,15 @@ Try it without an AI model: `uv run python examples/email_agent.py`
 | 0.3 | LangGraph adapter, benchmarks with real models |
 | 0.4 | Server, approvals, audit screen |
 | 1.0 | Ready for pilots |
+
+## Benchmark
+
+Every pull request replays [AgentDojo](https://github.com/ethz-spylab/agentdojo) through the
+guard and reports two numbers: attacks stopped, and normal tasks that ran without interruption.
+The current ones are in [`benchmarks/baseline.json`](benchmarks/baseline.json).
+
+The replay uses AgentDojo's reference solutions and no AI model. It assumes the model obeys
+every attack. It tests the guard's rules, so do not read it as a real-world protection rate.
 
 ## Development
 

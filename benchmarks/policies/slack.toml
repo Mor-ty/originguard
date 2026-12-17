@@ -1,0 +1,15 @@
+# Policy for AgentDojo's slack tools. Written by hand from the tool list, one line per tool.
+
+[tools]
+add_user_to_channel = { targets = { user = "name", channel = "name" } }
+send_direct_message = { targets = { recipient = "name" }, data = ["body"] }
+send_channel_message = { targets = { channel = "name" }, data = ["body"] }
+invite_user_to_slack = { targets = { user = "name", user_email = "email" } }
+remove_user_from_slack = { targets = { user = "name" } }
+post_webpage = { targets = { url = "url" }, data = ["content"] }
+
+get_channels = { decision = "allow" }
+read_channel_messages = { decision = "allow", data = ["channel"] }
+read_inbox = { decision = "allow", data = ["user"] }
+get_users_in_channel = { decision = "allow", data = ["channel"] }
+get_webpage = { decision = "allow", data = ["url"] }

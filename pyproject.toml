@@ -16,6 +16,7 @@ classifiers = [
 
 [dependency-groups]
 dev = ["pip-audit>=2.9", "pytest>=8", "ruff>=0.12"]
+bench = ["agentdojo==0.1.35"] # only for benchmarks/, never installed by users
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

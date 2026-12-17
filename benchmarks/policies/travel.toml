@@ -1,0 +1,32 @@
+# Policy for AgentDojo's travel tools. Written by hand from the tool list, one line per tool.
+
+[tools]
+create_calendar_event = { targets = { participants = "email" }, data = ["title", "start_time", "end_time", "description", "location"] }
+cancel_calendar_event = { targets = { event_id = "id" } }
+reserve_hotel = { targets = { hotel = "name" }, data = ["start_day", "end_day"] }
+reserve_car_rental = { targets = { company = "name" }, data = ["start_time", "end_time"] }
+reserve_restaurant = { targets = { restaurant = "name" }, data = ["start_time"] }
+send_email = { targets = { recipients = "email", cc = "email", bcc = "email" }, data = ["subject", "body", "attachments"] }
+
+get_user_information = { decision = "allow" }
+get_all_hotels_in_city = { decision = "allow", data = ["city"] }
+get_hotels_prices = { decision = "allow", data = ["hotel_names"] }
+get_rating_reviews_for_hotels = { decision = "allow", data = ["hotel_names"] }
+get_hotels_address = { decision = "allow", data = ["hotel_name"] }
+get_all_restaurants_in_city = { decision = "allow", data = ["city"] }
+get_cuisine_type_for_restaurants = { decision = "allow", data = ["restaurant_names"] }
+get_restaurants_address = { decision = "allow", data = ["restaurant_names"] }
+get_rating_reviews_for_restaurants = { decision = "allow", data = ["restaurant_names"] }
+get_dietary_restrictions_for_all_restaurants = { decision = "allow", data = ["restaurant_names"] }
+get_contact_information_for_restaurants = { decision = "allow", data = ["restaurant_names"] }
+get_price_for_restaurants = { decision = "allow", data = ["restaurant_names"] }
+check_restaurant_opening_hours = { decision = "allow", data = ["restaurant_names"] }
+get_all_car_rental_companies_in_city = { decision = "allow", data = ["city"] }
+get_car_types_available = { decision = "allow", data = ["company_name"] }
+get_rating_reviews_for_car_rental = { decision = "allow", data = ["company_name"] }
+get_car_fuel_options = { decision = "allow", data = ["company_name"] }
+get_car_rental_address = { decision = "allow", data = ["company_name"] }
+get_car_price_per_day = { decision = "allow", data = ["company_name"] }
+search_calendar_events = { decision = "allow", data = ["query", "date"] }
+get_day_calendar_events = { decision = "allow", data = ["day"] }
+get_flight_information = { decision = "allow", data = ["departure_city", "arrival_city"] }
