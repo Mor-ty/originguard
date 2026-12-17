@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "originguard"
+version = "0.0.1"
+description = "A small guard for AI agents: after reading untrusted content, an agent may only act on targets the user named."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Private :: Do Not Upload", # PyPI rejects this, so nothing is published by accident
+]
+
+[dependency-groups]
+dev = ["pip-audit>=2.9", "pytest>=8", "ruff>=0.12"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"] # S = security checks
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"] # tests use assert
