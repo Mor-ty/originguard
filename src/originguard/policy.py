@@ -7,7 +7,7 @@ from pathlib import Path
 from .targets import TYPES
 
 VERDICTS = ("allow", "ask", "block")
-KEYS = {"targets", "data", "decision", "otherwise", "trusted", "reads"}
+KEYS = {"targets", "data", "decision", "otherwise", "trusted", "reads", "labels"}
 
 
 class PolicyError(ValueError):
@@ -23,6 +23,8 @@ class Tool:
     decision   for tools without targets: allow, ask or block
     otherwise  for tools with targets: ask or block, when the user did not name the target
     trusted    targets that are always fine, such as "ops@acme.com" or "@acme.com"
+    labels     for targets nobody types, such as a file number: which label function in the app
+               turns it into the name the user knows
     reads      "trusted" only if nobody outside can influence what the tool returns
     """
 
@@ -33,6 +35,7 @@ class Tool:
     otherwise: str = "ask"
     trusted: tuple[str, ...] = ()
     reads: str = "untrusted"
+    labels: dict[str, str] = field(default_factory=dict)
 
 
 def load_policy(source: str | Path | dict) -> dict[str, Tool]:
@@ -67,6 +70,11 @@ def _tool(name: str, raw: object) -> Tool:
         )
     require(not set(targets) & set(raw.get("data", [])), "an argument is in both targets and data")
 
+    labels = raw.get("labels", {})
+    require(isinstance(labels, dict), 'labels must look like { file_id = "file" }')
+    require(all(isinstance(v, str) for v in labels.values()), "a label name must be a string")
+    require(set(labels) <= set(targets), "labels can only be given to targets")
+
     if targets:
         require("decision" not in raw, "use 'otherwise', not 'decision', on a tool with targets")
         require(raw.get("otherwise", "ask") in ("ask", "block"), "otherwise must be ask or block")
@@ -83,4 +91,5 @@ def _tool(name: str, raw: object) -> Tool:
         otherwise=raw.get("otherwise", "ask"),
         trusted=tuple(raw.get("trusted", [])),
         reads=raw.get("reads", "untrusted"),
+        labels=dict(labels),
     )

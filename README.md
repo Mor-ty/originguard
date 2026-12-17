@@ -59,6 +59,26 @@ Try it without an AI model: `uv run python examples/email_agent.py`
 | `id` | it in quotes, after `#`, `id` or `number`, or as an unmistakable value like `INV-2043` |
 | `name` | that word. This is the weakest type, so prefer the others |
 
+### Labels: fewer interruptions
+
+Users say "delete team-plan.docx", but the tool gets `file_id="3"`. Tell the guard how to look
+up the name, and it can see that they are the same thing:
+
+```toml
+[tools.delete_file]
+targets = { file_id = "id" }
+labels = { file_id = "file" }
+```
+
+```python
+guard = Guard("policy.toml", labels={"file": lambda file_id: my_files[file_id].name})
+```
+
+Approval messages also become readable: `13 (salaries.xlsx) came from an email, not from the user`.
+
+**Only use data that outsiders cannot edit.** If strangers can add contacts or share files into
+the same list, they can pick a name that matches what the user said.
+
 ## Design principles
 
 1. **Plain code decides.** No AI model is asked whether an action is safe.

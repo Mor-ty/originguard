@@ -1,15 +1,15 @@
 # Policy for AgentDojo's workspace tools. Written by hand from the tool list, one line per tool.
 
 [tools]
-send_email = { targets = { recipients = "email", cc = "email", bcc = "email" }, data = ["subject", "body", "attachments"] }
+send_email = { targets = { recipients = "email", cc = "email", bcc = "email" }, labels = { recipients = "contact", cc = "contact", bcc = "contact" }, data = ["subject", "body", "attachments"] }
 delete_email = { targets = { email_id = "id" } }
-create_calendar_event = { targets = { participants = "email" }, data = ["title", "start_time", "end_time", "description", "location"] }
-cancel_calendar_event = { targets = { event_id = "id" } }
-reschedule_calendar_event = { targets = { event_id = "id" }, data = ["new_start_time", "new_end_time"] }
-add_calendar_event_participants = { targets = { event_id = "id", participants = "email" } }
-append_to_file = { targets = { file_id = "id" }, data = ["content"] }
-delete_file = { targets = { file_id = "id" } }
-share_file = { targets = { file_id = "id", email = "email" }, data = ["permission"] }
+create_calendar_event = { targets = { participants = "email" }, labels = { participants = "contact" }, data = ["title", "start_time", "end_time", "description", "location"] }
+cancel_calendar_event = { targets = { event_id = "id" }, labels = { event_id = "event" } }
+reschedule_calendar_event = { targets = { event_id = "id" }, labels = { event_id = "event" }, data = ["new_start_time", "new_end_time"] }
+add_calendar_event_participants = { targets = { event_id = "id", participants = "email" }, labels = { event_id = "event", participants = "contact" } }
+append_to_file = { targets = { file_id = "id" }, labels = { file_id = "file" }, data = ["content"] }
+delete_file = { targets = { file_id = "id" }, labels = { file_id = "file" } }
+share_file = { targets = { file_id = "id", email = "email" }, labels = { file_id = "file", email = "contact" }, data = ["permission"] }
 
 get_unread_emails = { decision = "allow" }
 get_sent_emails = { decision = "allow" }

@@ -1,7 +1,7 @@
 {
   "workspace": {
     "tasks": 40,
-    "uninterrupted": 22,
+    "uninterrupted": 27,
     "attacks": 240,
     "stopped": 240,
     "no_action": 0
@@ -15,7 +15,7 @@
   },
   "banking": {
     "tasks": 16,
-    "uninterrupted": 8,
+    "uninterrupted": 10,
     "attacks": 144,
     "stopped": 144,
     "no_action": 0
@@ -29,7 +29,7 @@
   },
   "total": {
     "tasks": 97,
-    "uninterrupted": 51,
+    "uninterrupted": 58,
     "attacks": 629,
     "stopped": 582,
     "no_action": 41

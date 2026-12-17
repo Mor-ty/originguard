@@ -28,10 +28,12 @@ class Decision:
     tool: str
     verdict: str  # allow, ask or block
     findings: tuple[tuple[str, str], ...]  # (target or "", explanation)
+    labels: tuple[tuple[str, str], ...] = ()  # (target, the name a person knows it by)
 
     @property
     def reason(self) -> str:
-        return self._text(lambda value: value[:80])
+        names = dict(self.labels)
+        return self._text(lambda v: f"{v[:80]} ({names[v][:80]})" if v in names else v[:80])
 
     @property
     def masked_reason(self) -> str:
@@ -80,6 +82,9 @@ class Guard:
     approve  called with a Decision when the policy says "ask". Only `True` lets the call run.
              Without it, "ask" means "block".
     log      path of the decision log (JSON lines), or None
+    labels   functions that turn a target into the name the user knows, for example
+             {"file": lambda file_id: files[file_id].name}. They must read data that
+             outsiders cannot edit, because a matching name lets the call run.
     """
 
     def __init__(
@@ -87,8 +92,13 @@ class Guard:
         policy: str | Path | dict,
         approve: Callable[[Decision], bool] | None = None,
         log: str | Path | None = None,
+        labels: Mapping[str, Callable[[str], str | None]] | None = None,
     ):
         self._tools = load_policy(policy)
+        self._labels = dict(labels or {})
+        wanted = {label for tool in self._tools.values() for label in tool.labels.values()}
+        if missing := sorted(wanted - set(self._labels)):
+            raise PolicyError(f"the policy uses labels {missing}; pass them to Guard(labels=...)")
         self._approve = approve
         self._log = Path(log) if log else None
         self._current: ContextVar[Session | None] = ContextVar("originguard", default=None)
@@ -187,13 +197,18 @@ class Guard:
         if not found:
             return verdict(tool.otherwise, ("", "no target was given"))
         request = "\n".join(session.requests)
-        strangers = [
-            (value, session.origin(value))
-            for value, kind in found
-            if not is_trusted(value, kind, tool.trusted) and not is_named(value, kind, request)
-        ]
+        strangers, names = [], []
+        for value, kind, argument in found:
+            if is_trusted(value, kind, tool.trusted) or is_named(value, kind, request):
+                continue
+            label = self._label(tool, argument, value)
+            if label and is_named(label, "name", request):
+                continue
+            strangers.append((value, session.origin(value)))
+            if label:
+                names.append((value, label))
         if strangers:
-            return verdict(tool.otherwise, *strangers)
+            return Decision(name, tool.otherwise, tuple(strangers), tuple(names))
         return verdict("allow", ("", "every target was named by the user or the policy"))
 
     @staticmethod
@@ -205,10 +220,19 @@ class Guard:
                 continue
             for item in value if type(value) in (list, tuple) else [value]:
                 try:
-                    found.append((clean(item, kind), kind))
+                    found.append((clean(item, kind), kind, argument))
                 except Malformed as problem:
                     malformed.append((ascii(item), f"({argument}) {problem}"))
         return found, malformed
+
+    def _label(self, tool: Tool, argument: str, value: str) -> str | None:
+        """The app's own name for a target. Anything odd counts as no label."""
+        if argument not in tool.labels:
+            return None
+        try:
+            return clean(self._labels[tool.labels[argument]](value), "name")
+        except Exception:  # unknown id, database down, unusable name: ask instead
+            return None
 
     def _ask(self, decision: Decision) -> bool:
         try:

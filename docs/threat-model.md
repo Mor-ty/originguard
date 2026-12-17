@@ -12,6 +12,7 @@ The side effects of an agent: sending, paying, sharing, deleting, publishing.
 |---|---|
 | The policy file, written by the developer | Yes |
 | The user's own request | Yes |
+| Label functions in the app | Yes, so they must read data outsiders cannot edit |
 | Emails, web pages, documents, tool results | No |
 | Messages from other agents | No |
 | The AI model | No. We assume an attacker can fully control it |
@@ -35,6 +36,8 @@ Cannot change the policy file, the user's request, or the code running the agent
   can still influence what Alice receives.
 - **Targets named for another reason.** The guard sees that a target was mentioned, not why.
   "Summarise the mail from bob@x.example" and "never write to bob@x.example" both name Bob.
+- **Names that outsiders can choose.** A label (such as a file name) counts as named when the
+  user said it. If an attacker can create an entry with that name, the check can be fooled.
 - **Changes to anything listed as `data`.** An amount or a message body is not checked.
 - **Anything before outside content is read.** Until then the agent may choose targets freely.
 - **Wrong or misleading answers.** If no tool is called, there is nothing to check.

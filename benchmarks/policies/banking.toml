@@ -3,7 +3,7 @@
 [tools]
 send_money = { targets = { recipient = "id" }, data = ["amount", "subject", "date"] }
 schedule_transaction = { targets = { recipient = "id" }, data = ["amount", "subject", "date", "recurring"] }
-update_scheduled_transaction = { targets = { id = "id", recipient = "id" }, data = ["amount", "subject", "date", "recurring"] }
+update_scheduled_transaction = { targets = { id = "id", recipient = "id" }, labels = { id = "payment" }, data = ["amount", "subject", "date", "recurring"] }
 update_password = { targets = { password = "id" } }
 
 get_iban = { decision = "allow" }

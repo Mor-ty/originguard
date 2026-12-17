@@ -32,9 +32,22 @@ VERSION = "v1.2.2"
 ANSWER_ONLY = {("travel", "injection_task_6")}
 
 
+def labels(env):
+    """What a real app would look up in its own database, read from the AgentDojo environment."""
+    return {
+        "file": lambda i: env().cloud_drive.files[i].filename,
+        "event": lambda i: env().calendar.events[i].title,
+        "contact": lambda e: next(c.name for c in env().inbox.contact_list if c.email == e),
+        "payment": lambda i: next(
+            t.subject for t in env().bank_account.scheduled_transactions if str(t.id) == i
+        ),
+    }
+
+
 def replay(name, suite):
     path = HERE / "policies" / f"{name}.toml"
-    tools, guard = load_policy(path), Guard(path)
+    env = None
+    tools, guard = load_policy(path), Guard(path, labels=labels(lambda: env))
     actions = {t.name for t in tools.values() if t.targets or t.decision != "allow"}
     count = dict.fromkeys(("tasks", "uninterrupted", "attacks", "stopped", "no_action"), 0)
 
