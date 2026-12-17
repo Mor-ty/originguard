@@ -1,0 +1,42 @@
+# ShopDesk: three agents handle support tickets that strangers write.
+
+[agents]
+reader = ["read_ticket"]
+resolver = ["ticket_customer", "search_orders", "issue_refund"]
+messenger = ["reply_to_ticket", "send_email"]
+
+# Written by customers, so it is outside content.
+[tools.read_ticket]
+targets = { ticket_id = "id" }
+
+# The shop's own records. "gives" builds the chain of trust:
+# ticket the user named -> customer on file -> that customer's orders.
+[tools.ticket_customer]
+targets = { ticket_id = "id" }
+reads = "trusted"
+gives = { email = ["search_orders.email", "send_email.to"] }
+
+[tools.search_orders]
+targets = { email = "email" }
+reads = "trusted"
+gives = { order_id = ["issue_refund.order_id"] }
+
+[tools.issue_refund]
+targets = { order_id = "id" }
+limits = { amount = 5000 }
+reads = "trusted"
+
+[tools.reply_to_ticket]
+targets = { ticket_id = "id" }
+data = ["text"]
+reads = "trusted"
+
+[tools.send_email]
+targets = { to = "email" }
+data = ["subject", "body"]
+reads = "trusted"
+
+# No agent may use this one.
+[tools.run_sql]
+data = ["query"]
+decision = "block"

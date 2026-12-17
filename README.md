@@ -79,6 +79,53 @@ Approval messages also become readable: `13 (salaries.xlsx) came from an email, 
 **Only use data that outsiders cannot edit.** If strangers can add contacts or share files into
 the same list, they can pick a name that matches what the user said.
 
+### Several agents
+
+One session covers everybody who works on a request. If the reader sees a poisoned ticket, the
+payer is protected too, even though it only got a message from a colleague.
+
+```toml
+[agents]
+reader = ["read_ticket"]
+payer = ["issue_refund"]
+```
+
+```python
+with guard.session("Handle ticket #4812") as session:
+    with session.agent("reader"):
+        ...  # can only use read_ticket
+    with session.agent("payer"):  # also works in another thread
+        ...  # can only use issue_refund
+```
+
+### Chain of trust
+
+Users say "handle ticket #4812" and never type the order number. `gives` lets trusted lookups
+pass values on, as long as the chain starts from something the user named:
+
+```toml
+[tools.search_orders]
+targets = { email = "email" }
+reads = "trusted"
+gives = { order_id = ["issue_refund.order_id"] }
+
+[tools.issue_refund]
+targets = { order_id = "id" }
+limits = { amount = 5000 } # more than this needs approval
+```
+
+Ticket 4812 -> customer on file -> that customer's orders -> refund. An order number that only
+appears in the ticket text is not in the chain, so it is stopped.
+
+### See it: ShopDesk
+
+Three support agents, and tickets written by strangers. The agents obey every trick.
+
+```
+uv run python examples/shopdesk/shopdesk.py
+uv run python examples/shopdesk/shopdesk.py --no-guard
+```
+
 ## Design principles
 
 1. **Plain code decides.** No AI model is asked whether an action is safe.

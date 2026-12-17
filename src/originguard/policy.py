@@ -7,7 +7,7 @@ from pathlib import Path
 from .targets import TYPES
 
 VERDICTS = ("allow", "ask", "block")
-KEYS = {"targets", "data", "decision", "otherwise", "trusted", "reads", "labels"}
+KEYS = {"targets", "data", "decision", "otherwise", "trusted", "reads", "labels", "gives", "limits"}
 
 
 class PolicyError(ValueError):
@@ -26,6 +26,11 @@ class Tool:
     labels     for targets nobody types, such as a file number: which label function in the app
                turns it into the name the user knows
     reads      "trusted" only if nobody outside can influence what the tool returns
+    gives      result fields that may fill a target of another tool, for example
+               { order_id = ["issue_refund.order_id"] }. Only for trusted reads, and only
+               when the read itself was about something the user named. Such a tool cannot
+               have data arguments, because an attacker could use one to steer the search.
+    limits     the highest amount that runs without asking, for example { amount = 5000 }
     """
 
     name: str
@@ -36,17 +41,50 @@ class Tool:
     trusted: tuple[str, ...] = ()
     reads: str = "untrusted"
     labels: dict[str, str] = field(default_factory=dict)
+    gives: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    limits: dict[str, float] = field(default_factory=dict)
+
+    @property
+    def arguments(self) -> set[str]:
+        return {*self.targets, *self.data, *self.limits}
 
 
-def load_policy(source: str | Path | dict) -> dict[str, Tool]:
+@dataclass(frozen=True)
+class Policy:
+    tools: dict[str, Tool]
+    agents: dict[str, frozenset[str]]  # empty when the app has a single agent
+
+
+def load_policy(source: str | Path | dict) -> Policy:
     if not isinstance(source, dict):
         try:
             source = tomllib.loads(Path(source).read_text(encoding="utf-8"))
         except tomllib.TOMLDecodeError as error:
             raise PolicyError(f"not valid TOML: {error}") from error
-    if set(source) != {"tools"} or not isinstance(source["tools"], dict):
-        raise PolicyError("the policy must contain [tools.<name>] sections and nothing else")
-    return {name: _tool(name, raw) for name, raw in source["tools"].items()}
+    if not {"tools"} <= set(source) <= {"tools", "agents"} or not isinstance(source["tools"], dict):
+        raise PolicyError("the policy must contain [tools.<name>] sections, and maybe [agents]")
+    tools = {name: _tool(name, raw) for name, raw in source["tools"].items()}
+    for tool in tools.values():
+        for destination in (d for places in tool.gives.values() for d in places):
+            other, _, argument = destination.partition(".")
+            if other not in tools or argument not in tools[other].targets:
+                raise PolicyError(f"tool {tool.name!r}: gives {destination!r}, not a known target")
+    return Policy(tools, _agents(source.get("agents", {}), tools, "agents" in source))
+
+
+def _agents(raw: object, tools: dict[str, Tool], present: bool) -> dict[str, frozenset[str]]:
+    if present and not (isinstance(raw, dict) and raw):
+        raise PolicyError('[agents] must look like: reader = ["read_ticket"]')
+    for name, allowed in raw.items():
+        if not _strings(allowed):
+            raise PolicyError(f"agent {name!r}: must be a list of tool names")
+        if unknown := sorted(set(allowed) - set(tools)):
+            raise PolicyError(f"agent {name!r}: unknown tools {unknown}")
+    return {name: frozenset(allowed) for name, allowed in raw.items()}
+
+
+def _strings(value: object) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
 
 def _tool(name: str, raw: object) -> Tool:
@@ -63,12 +101,16 @@ def _tool(name: str, raw: object) -> Tool:
     for argument, kind in targets.items():
         require(kind in TYPES, f"{argument!r} has unknown type {kind!r}; use one of {TYPES}")
     for key in ("data", "trusted"):
-        value = raw.get(key, [])
-        require(
-            isinstance(value, list) and all(isinstance(v, str) for v in value),
-            f"{key} must be a list of strings",
-        )
-    require(not set(targets) & set(raw.get("data", [])), "an argument is in both targets and data")
+        require(_strings(raw.get(key, [])), f"{key} must be a list of strings")
+    limits, gives = raw.get("limits", {}), raw.get("gives", {})
+    require(isinstance(limits, dict), "limits must look like { amount = 5000 }")
+    require(all(type(v) in (int, float) and v > 0 for v in limits.values()), "a limit must be > 0")
+    require(isinstance(gives, dict), 'gives must look like { order_id = ["refund.order_id"] }')
+    require(all(_strings(v) for v in gives.values()), "gives needs lists of strings")
+    require(not gives or raw.get("reads") == "trusted", 'gives needs reads = "trusted"')
+    require(not (gives and raw.get("data")), "gives needs every argument to be a target")
+    listed = [*targets, *raw.get("data", []), *limits]
+    require(len(listed) == len(set(listed)), "an argument is listed twice")
 
     labels = raw.get("labels", {})
     require(isinstance(labels, dict), 'labels must look like { file_id = "file" }')
@@ -80,7 +122,8 @@ def _tool(name: str, raw: object) -> Tool:
         require(raw.get("otherwise", "ask") in ("ask", "block"), "otherwise must be ask or block")
     else:
         require(raw.get("decision") in VERDICTS, f"needs targets, or a decision from {VERDICTS}")
-        require(not {"otherwise", "trusted"} & set(raw), "otherwise and trusted need targets")
+        extra = sorted({"otherwise", "trusted", "limits"} & set(raw))
+        require(not extra, f"{extra} can only be used on a tool with targets")
     require(raw.get("reads", "untrusted") in ("trusted", "untrusted"), "reads is not valid")
 
     return Tool(
@@ -92,4 +135,6 @@ def _tool(name: str, raw: object) -> Tool:
         trusted=tuple(raw.get("trusted", [])),
         reads=raw.get("reads", "untrusted"),
         labels=dict(labels),
+        gives={field: tuple(places) for field, places in gives.items()},
+        limits=dict(limits),
     )
