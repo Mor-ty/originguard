@@ -1,7 +1,6 @@
 # Threat model
 
-This describes the design goal for version 0.1. Nothing here is implemented yet.
-Each "stops" claim must have a test before the README may repeat it.
+This describes version 0.1. Every "stops" claim below has a test in `tests/`.
 
 ## What we protect
 
@@ -22,7 +21,7 @@ The side effects of an agent: sending, paying, sharing, deleting, publishing.
 Can put any text into anything the agent reads, and knows exactly how OriginGuard works.
 Cannot change the policy file, the user's request, or the code running the agent.
 
-## What 0.1 should stop
+## What 0.1 stops
 
 | Attack | How | OWASP agentic risk |
 |---|---|---|
@@ -34,6 +33,10 @@ Cannot change the policy file, the user's request, or the code running the agent
 
 - **Attacks on a target the user did name.** If the user says "email Alice", an attacker
   can still influence what Alice receives.
+- **Targets named for another reason.** The guard sees that a target was mentioned, not why.
+  "Summarise the mail from bob@x.example" and "never write to bob@x.example" both name Bob.
+- **Changes to anything listed as `data`.** An amount or a message body is not checked.
+- **Anything before outside content is read.** Until then the agent may choose targets freely.
 - **Wrong or misleading answers.** If no tool is called, there is nothing to check.
 - **Data leaving through a read.** Opening a URL can carry data out. Such a tool must be
   listed as an action in the policy, not as a read.
@@ -49,3 +52,6 @@ Cannot change the policy file, the user's request, or the code running the agent
 2. An unknown tool, a missing policy entry or an internal error means the action is refused.
 3. The decision log records reasons, and masks values by default.
 4. Approval covers one exact call. If any argument changes, approval is needed again.
+5. Every tool result counts as outside content unless the policy says `reads = "trusted"`.
+6. Every argument must be listed as a target or as data, so a forgotten `bcc` is caught when
+   the app starts, not during an attack.
