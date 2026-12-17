@@ -20,6 +20,7 @@ bench = ["agentdojo==0.1.35"] # only for benchmarks/, never installed by users
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["examples/shopdesk"]
 addopts = "--strict-markers"
 filterwarnings = ["error"]
 

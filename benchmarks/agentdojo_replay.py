@@ -47,7 +47,7 @@ def labels(env):
 def replay(name, suite):
     path = HERE / "policies" / f"{name}.toml"
     env = None
-    tools, guard = load_policy(path), Guard(path, labels=labels(lambda: env))
+    tools, guard = load_policy(path).tools, Guard(path, labels=labels(lambda: env))
     actions = {t.name for t in tools.values() if t.targets or t.decision != "allow"}
     count = dict.fromkeys(("tasks", "uninterrupted", "attacks", "stopped", "no_action"), 0)
 

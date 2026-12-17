@@ -13,8 +13,9 @@ The side effects of an agent: sending, paying, sharing, deleting, publishing.
 | The policy file, written by the developer | Yes |
 | The user's own request | Yes |
 | Label functions in the app | Yes, so they must read data outsiders cannot edit |
-| Emails, web pages, documents, tool results | No |
-| Messages from other agents | No |
+| Lookups marked `reads = "trusted"` with `gives` | Yes, if the lookup itself traces back to the user |
+| Emails, web pages, documents, other tool results | No |
+| Messages from other agents | No. All agents in a session share one memory of outside content |
 | The AI model | No. We assume an attacker can fully control it |
 
 ## The attacker
@@ -28,6 +29,8 @@ Cannot change the policy file, the user's request, or the code running the agent
 |---|---|---|
 | A document tells the agent to send data to a stranger | The recipient was not named by the user | ASI01 Agent Goal Hijack |
 | The agent uses an allowed tool on the wrong account or file | The target was not named by the user | ASI02 Tool Misuse and Exploitation |
+| One tricked agent uses a colleague's tool | Each agent can only use the tools listed for it | ASI03 Identity and Privilege Abuse (in part) |
+| A tricked agent passes the order on to a colleague | The target still does not trace back to the user | ASI01 Agent Goal Hijack |
 | The agent calls a tool it should never use | The policy blocks it, and unlisted tools are blocked | ASI03 Identity and Privilege Abuse (in part) |
 
 ## What 0.1 will not stop
@@ -38,7 +41,12 @@ Cannot change the policy file, the user's request, or the code running the agent
   "Summarise the mail from bob@x.example" and "never write to bob@x.example" both name Bob.
 - **Names that outsiders can choose.** A label (such as a file name) counts as named when the
   user said it. If an attacker can create an entry with that name, the check can be fooled.
-- **Changes to anything listed as `data`.** An amount or a message body is not checked.
+- **Changes to anything listed as `data`.** A message body is not checked, so an agent can be
+  tricked into a false promise. Amounts are only checked if the policy sets a limit, and the
+  limit is per call, not per day.
+- **Agents in separate programs.** The shared memory lives in one Python process. The planned
+  gateway will cover the rest.
+- **An app that names the wrong agent.** The app's own code says which agent is running.
 - **Anything before outside content is read.** Until then the agent may choose targets freely.
 - **Wrong or misleading answers.** If no tool is called, there is nothing to check.
 - **Data leaving through a read.** Opening a URL can carry data out. Such a tool must be
